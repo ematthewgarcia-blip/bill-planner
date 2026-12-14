@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bills">
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Bill Planner</title>
+<style>
+/* VOICE: calm, exact personal-finance tool; numbers first, no decoration.
+   IDEA: a stack of pay stubs, each one showing what it has to cover.
+   PICTURE: every paycheck card carries a split bar: bills / hold back / free.
+   COLOUR and TYPE: Atlas plate, deep sea ground, sky for money, pink for hold-backs; Hanken Grotesk.
+   LAYOUT: title, three key figures, sticky tabs, then the paycheck stack in one column. */
+:root{color-scheme:dark;--bg:#0a2540;--card:#0f2f50;--card2:#133659;--line:#21476f;--ink:#fff;--mute:#a3bcd4;--sky:#8fd3ff;--pink:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(4vw,14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 64px) max(4vw,14px,env(safe-area-inset-left))}
+html,body{background:#0a2540;-webkit-tap-highlight-color:transparent}
+nav{top:calc(env(safe-area-inset-top) + 6px)}
+.welcome{background:var(--card);border-radius:16px;padding:18px;display:grid;gap:12px}.welcome h2{margin:0;font-size:22px;font-weight:600}.welcome p{margin:0;color:var(--mute)}
+h1{font-weight:300;font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px;max-width:62ch}
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.stat{background:var(--card);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:clamp(19px,4.6vw,28px);font-weight:600;white-space:nowrap;line-height:1.2}
+.stat span{color:var(--mute);font-size:13px;display:block}
+nav{display:flex;gap:4px;background:#07192c;padding:4px;border-radius:12px;position:sticky;top:8px;z-index:5;margin-bottom:16px}
+nav button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--mute);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+nav button[aria-selected=true]{background:var(--card2);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+section[hidden]{display:none}
+.mh{font-size:13px;color:var(--sky);font-weight:600;margin:22px 2px 8px}
+.chk{background:var(--card);border-radius:16px;padding:16px;margin-bottom:10px;animation:up .35s ease both}
+.chk.warn{box-shadow:inset 0 0 0 2px var(--pink)}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.chk{animation:none}}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.top h3{margin:0;font-size:22px;font-weight:600}
+.top .inc{font-size:22px;font-weight:300;white-space:nowrap}
+.tag{font-size:13px;color:var(--mute)}
+.bar{display:flex;height:12px;border-radius:7px;overflow:hidden;background:#07192c;margin:12px 0 4px}
+.bar i{display:block;height:100%}
+.b1{background:var(--sky)}.b2{background:var(--pink)}.b3{background:#e8f4ff;opacity:.85}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:8px}
+.key i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.row input{width:20px;height:20px;accent-color:var(--sky);margin:0}
+.row small{display:block;color:var(--mute);font-size:13px}
+.row .a{white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.done .n,.row.done .a{opacity:.45;text-decoration:line-through}
+.sum{border-top:1px solid var(--line);padding-top:10px;margin-top:2px;display:grid;gap:3px}
+.sum div{display:flex;justify-content:space-between;gap:10px}
+.sum b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pk{color:var(--pink)}.sk{color:var(--sky)}
+.empty{color:var(--mute);padding:8px 0;font-size:15px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:11px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--mute);font-weight:500}th:first-child,td:first-child{text-align:left}
+tr.three td:first-child::after{content:" · 3 checks";color:var(--sky);font-size:13px}
+.scroll{overflow-x:auto;border-radius:14px}
+.be{background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,.8fr) 44px;gap:8px;align-items:end}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+input,select{font:16px -apple-system,system-ui,sans-serif;color:var(--ink);background:#07192c;border:1px solid var(--line);border-radius:9px;padding:0 10px;min-height:44px;width:100%}
+textarea{font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:#07192c;border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;min-height:90px}
+.del{min-height:44px;border:1px solid var(--line);background:none;color:var(--mute);border-radius:9px;font-size:18px;cursor:pointer}
+.del.armed{background:var(--pink);color:#fff;border-color:var(--pink);font-size:12px}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--sky);color:#07192c;font:600 15px -apple-system,sans-serif;cursor:pointer}
+.btn.ghost{background:none;color:var(--sky);border:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--card);padding:14px;border-radius:14px}
+.note{color:var(--mute);font-size:14px;margin:10px 2px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+@media(max-width:600px){
+ .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hero .stat:first-child{grid-column:1/-1}
+ .be{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.be .nm{grid-column:1/3}.be .del{grid-row:1;grid-column:3}
+ .grid2{grid-template-columns:minmax(0,1fr)}
+ th,td{padding:10px 8px;font-size:14px}
+}
+</style></head><body>
+<div class="wrap">
+<h1>Which paycheck pays which bill</h1>
+<p class="sub" id="finding">Each bill is assigned to the last paycheck before it's due. Pink is money to hold back for the next check's bills.</p>
+<div class="hero" id="hero"></div>
+<nav role="tablist">
+ <button role="tab" data-t="plan" aria-selected="true">Paychecks</button>
+ <button role="tab" data-t="months">Months</button>
+ <button role="tab" data-t="bills">Bills</button>
+ <button role="tab" data-t="pay">Pay</button>
+</nav>
+<section id="plan"></section>
+<div class="welcome" id="welcome" hidden><h2>Set up your planner</h2><p>Paste the backup code from the planner in the Claude app (Pay tab → Copy backup code), then tap Load. Your bills are saved only on this phone.</p><textarea id="wta" aria-label="Setup code" placeholder="Paste code here"></textarea><button class="btn" id="wload">Load</button></div>
+<section id="months" hidden></section>
+<section id="bills" hidden>
+ <div id="billTotals" class="note"></div>
+ <p class="note">Grace days: how long after the due date you can pay with no penalty. The planner uses the last paycheck before the grace period ends.</p>
+ <div id="billList"></div>
+ <div class="acts"><button class="btn" id="addBill">Add a bill</button></div>
+</section>
+<section id="pay" hidden>
+ <div class="grid2">
+  <label>Paycheck amount (take-home)<input type="number" step="0.01" inputmode="decimal" data-s="pay"></label>
+  <label>A payday (any past or upcoming one)<input type="date" data-s="next"></label>
+  <label>Cash on hand for bills due before that payday<input type="number" step="0.01" inputmode="decimal" data-s="cash" placeholder="0.00"></label>
+  <label>Pay the mortgage this many days before its no-penalty deadline<input type="number" min="0" max="13" data-s="buffer"></label>
+  <label>Plan starts<input type="date" data-s="from"></label>
+  <label>Months to show<select data-s="months"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="6">6</option><option value="12">12</option></select></label>
+ </div>
+ <p class="note">Paid every 2 weeks. Your data is saved only on this phone. To move it to another device, copy the backup code and load it there.</p>
+ <div class="acts"><button class="btn ghost" id="copyB">Copy backup code</button><button class="btn ghost" id="loadB">Load backup code</button><button class="btn ghost" id="reset">Reset to starting data</button></div>
+ <textarea id="backup" aria-label="Backup code" placeholder="Paste a backup code here, then tap Load"></textarea>
+</section>
+</div>
+<script>
+{
+const KEY='billplan-app-v1';
+const DEF={pay:0,next:'',cash:'',buffer:3,months:3,from:'',paid:{},bills:[]};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.bills)S=JSON.parse(JSON.stringify(DEF));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const K=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const days=(a,b)=>Math.round((b-a)/864e5);
+const $=n=>(+n||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const fd=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const fm=d=>d.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+const pct=(x,t)=>t>0?Math.max(0,x/t*100):0;
+
+function occ(b,start,end){const out=[];
+ if(b.freq==='b'){const a=D(b.anchor||'2026-12-13');let d=add(a,Math.ceil(days(a,start)/14)*14);while(d<=end){out.push(d);d=add(d,14)}}
+ else{let y=start.getFullYear(),m=start.getMonth();while(new Date(y,m,1)<=end){const dim=new Date(y,m+1,0).getDate(),d=new Date(y,m,Math.min(+b.day||1,dim));if(d>=start&&d<=end)out.push(d);m++;if(m>11){m=0;y++}}}
+ return out}
+function paydays(from,end){const a=D(S.next);let d=add(a,Math.floor(days(a,from)/14)*14);const out=[];while(d<=end){out.push(d);d=add(d,14)}return out}
+
+function compute(){
+ const t=new Date(),today=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+ const pf=S.from?D(S.from):today,start=pf>today?pf:today;
+ const viewEnd=new Date(start.getFullYear(),start.getMonth()+(+S.months||3),0),calcEnd=add(viewEnd,62);
+ const pds=paydays(start,calcEnd).filter(d=>d>=start),B=[];
+ if(!pds.length||pds[0]>start)B.push({cash:true,date:start,inc:+S.cash||0,items:[]});
+ pds.forEach(d=>B.push({date:d,inc:+S.pay||0,items:[]}));
+ S.bills.forEach(b=>occ(b,start,calcEnd).forEach(due=>{const f=add(due,+b.grace?(+b.grace)-(+S.buffer||0):0);let i=0;B.forEach((x,j)=>{if(x.date<=f)i=j});B[i].items.push({b,due,k:b.id+'|'+K(due)})}));
+ for(let i=B.length-1;i>=0;i--){const x=B[i];x.items.sort((p,q)=>p.due-q.due);x.bills=x.items.reduce((s,it)=>s+(+it.b.amt||0),0);x.out=i<B.length-1?B[i+1].need:0;const tot=x.bills+x.out;x.need=Math.max(0,tot-x.inc);x.free=Math.max(0,x.inc-tot)}
+ return{B,start,viewEnd,today}}
+
+function render(){
+ const empty=!S.bills.length||!S.next;document.getElementById('welcome').hidden=!empty;document.getElementById('hero').hidden=empty;document.querySelector('nav').hidden=empty;document.getElementById('finding').hidden=empty;document.querySelectorAll('section').forEach(x=>{if(empty)x.hidden=true});if(empty)return;if(!document.querySelector('nav [aria-selected=true]'))0;
+ const{B,start,viewEnd,today}=compute();
+ const vis=B.filter(x=>x.date<=viewEnd);
+ // hero
+ const nx=paydays(today,add(today,30)).find(d=>d>=today);
+ const annInc=(+S.pay||0)*26,annBills=S.bills.reduce((s,b)=>s+(+b.amt||0)*(b.freq==='b'?26:12),0),perChk=(annInc-annBills)/26;
+ document.getElementById('hero').innerHTML=
+  `<div class="stat"><span>Next payday</span><b>${nx?fd(nx):'—'}</b><span>${nx?(days(today,nx)===0?'Today':'In '+days(today,nx)+' days'):''} · ${$(S.pay)}</span></div>`+
+  `<div class="stat"><span>Left per check, avg</span><b class="${perChk<0?'pk':'sk'}">${$(perChk)}</b><span>after every bill</span></div>`+
+  `<div class="stat"><span>Yearly bills vs pay</span><b>${annInc?Math.round(annBills/annInc*100):0}%</b><span>${$(annBills)} of ${$(annInc)}</span></div>`;
+ const short=B[0]&&B[0].need>0;
+ document.getElementById('finding').innerHTML=short?`<span class="pk">You need ${$(B[0].need)} on hand before ${fd(B[1]?B[1].date:start)}</span> to cover bills due before that check. Enter your cash on hand under Pay.`:'Each bill is assigned to the last paycheck before it\'s due. Pink is money to hold back for the next check\'s bills.';
+ // plan
+ let html='',mo='';
+ vis.forEach(x=>{const m=fm(x.date);if(m!==mo){html+=`<div class="mh">${m}</div>`;mo=m}
+  const tot=Math.max(x.inc+x.need,x.bills+x.out,1);
+  html+=`<div class="chk${x.need>0&&x.cash?' warn':''}"><div class="top"><h3>${x.cash?'Before '+fd(B[1]?B[1].date:x.date):fd(x.date)}</h3><span class="inc">${$(x.inc)}</span></div>
+  <div class="tag">${x.cash?'Paid from cash on hand':'Paycheck'}${x.need>0&&!x.cash?' · plus '+$(x.need)+' held from the check before':''}</div>
+  <div class="bar"><i class="b1" style="width:${pct(x.bills,tot)}%"></i><i class="b2" style="width:${pct(x.out,tot)}%"></i><i class="b3" style="width:${pct(x.free,tot)}%"></i></div>
+  <div class="key"><span><i class="b1"></i>Bills</span>${x.out?'<span><i class="b2"></i>Hold back</span>':''}<span><i class="b3"></i>Free</span></div>
+  ${x.items.length?x.items.map(it=>`<label class="row${S.paid[it.k]?' done':''}"><input type="checkbox" data-k="${esc(it.k)}" ${S.paid[it.k]?'checked':''}><span class="n">${esc(it.b.name)}<small>Due ${fd(it.due)}${+it.b.grace?' · no penalty until '+fd(add(it.due,+it.b.grace)):''}</small></span><span class="a">${$(it.b.amt)}</span></label>`).join(''):'<div class="empty">No bills land on this check.</div>'}
+  <div class="sum"><div><span>Bills on this check</span><b>${$(x.bills)}</b></div>
+  ${x.out?`<div class="pk"><span>Hold back for ${fd(B[B.indexOf(x)+1].date)} bills</span><b>${$(x.out)}</b></div>`:''}
+  ${x.cash&&x.need?`<div class="pk"><span>Short</span><b>${$(x.need)}</b></div>`:''}
+  <div class="sk"><span>Free to spend or save</span><b>${$(x.free)}</b></div></div></div>`});
+ document.getElementById('plan').innerHTML=html;
+ // months (12 months)
+ const ms=new Date(start.getFullYear(),start.getMonth(),1);let rows='';
+ for(let i=0;i<12;i++){const a=new Date(ms.getFullYear(),ms.getMonth()+i,1),e=new Date(a.getFullYear(),a.getMonth()+1,0);
+  const n=paydays(a,e).filter(d=>d>=a).length,inc=n*(+S.pay||0),bl=S.bills.reduce((s,b)=>s+occ(b,a,e).length*(+b.amt||0),0),net=inc-bl;
+  rows+=`<tr class="${n>2?'three':''}"><td>${a.toLocaleDateString('en-US',{month:'short',year:'numeric'})}</td><td>${$(inc)}</td><td>${$(bl)}</td><td class="${net<0?'pk':'sk'}">${$(net)}</td></tr>`}
+ document.getElementById('months').innerHTML=`<p class="note">Most months have two paychecks; two months a year have three. The third check is the easiest money to save or put toward debt.</p><div class="scroll"><table><thead><tr><th>Month</th><th>Pay</th><th>Bills</th><th>Left</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ const mTot=S.bills.filter(b=>b.freq!=='b').reduce((s,b)=>s+(+b.amt||0),0),bTot=S.bills.filter(b=>b.freq==='b').reduce((s,b)=>s+(+b.amt||0),0);
+ document.getElementById('billTotals').textContent=`Monthly bills ${$(mTot)} · every-2-weeks bills ${$(bTot)} each time`;
+}
+function renderBills(){
+ document.getElementById('billList').innerHTML=S.bills.map((b,i)=>`<div class="be" data-i="${i}">
+ <label class="nm">Bill<input value="${esc(b.name)}" data-f="name"></label>
+ <label>Amount<input type="number" step="0.01" inputmode="decimal" value="${esc(b.amt)}" data-f="amt"></label>
+ <label>Repeats<select data-f="freq"><option value="m"${b.freq!=='b'?' selected':''}>Monthly</option><option value="b"${b.freq==='b'?' selected':''}>Every 2 weeks</option></select></label>
+ ${b.freq==='b'?`<label>One due date<input type="date" value="${esc(b.anchor||'')}" data-f="anchor"></label>`:`<label>Due day<input type="number" min="1" max="31" inputmode="numeric" value="${esc(b.day)}" data-f="day"></label>`}
+ <label>Grace days<input type="number" min="0" max="31" inputmode="numeric" value="${esc(b.grace||0)}" data-f="grace"></label>
+ <button class="del" data-del="${i}" aria-label="Delete ${esc(b.name)}">×</button></div>`).join('');
+}
+function fillPay(){document.querySelectorAll('[data-s]').forEach(el=>{el.value=S[el.dataset.s]??''})}
+
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.t);window.scrollTo({top:0})});
+document.addEventListener('change',e=>{const k=e.target.dataset.k;if(k){if(e.target.checked)S.paid[k]=1;else delete S.paid[k];save();e.target.closest('.row').classList.toggle('done',e.target.checked)}});
+document.getElementById('billList').addEventListener('input',e=>{const f=e.target.dataset.f,row=e.target.closest('.be');if(!f||!row)return;const b=S.bills[+row.dataset.i];
+ b[f]=(f==='amt'||f==='day'||f==='grace')?+e.target.value:e.target.value;if(f==='freq'){if(b.freq==='b'&&!b.anchor)b.anchor=S.from;renderBills()}save();render()});
+document.getElementById('billList').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;
+ if(d.classList.contains('armed')){S.bills.splice(+d.dataset.del,1);save();renderBills();render()}else{d.classList.add('armed');d.textContent='Delete';setTimeout(()=>{if(d.isConnected){d.classList.remove('armed');d.textContent='×'}},3000)}});
+document.getElementById('addBill').addEventListener('click',()=>{S.bills.push({id:Date.now(),name:'New bill',amt:0,freq:'m',day:1});save();renderBills();render();const ins=document.querySelectorAll('.be .nm input');ins[ins.length-1].focus()});
+document.getElementById('pay').addEventListener('input',e=>{const s=e.target.dataset.s;if(!s)return;S[s]=e.target.type==='date'?e.target.value:(e.target.value===''?'':+e.target.value);save();render()});
+const ta=document.getElementById('backup');
+document.getElementById('copyB').addEventListener('click',async e=>{ta.value=JSON.stringify(S);try{await navigator.clipboard.writeText(ta.value);e.target.textContent='Copied'}catch(x){ta.select();e.target.textContent='Select and copy below'}});
+document.getElementById('loadB').addEventListener('click',e=>{try{const v=JSON.parse(ta.value);if(!v.bills)throw 0;S=v;save();fillPay();renderBills();render();e.target.textContent='Loaded'}catch(x){e.target.textContent='That code didn\'t work'}});
+document.getElementById('reset').addEventListener('click',e=>{const b=e.target;if(b.dataset.armed){S=JSON.parse(JSON.stringify(DEF));save();fillPay();renderBills();render();b.textContent='Reset done';delete b.dataset.armed}else{b.dataset.armed=1;b.textContent='Tap again to reset everything'}});
+document.getElementById('wload').addEventListener('click',e=>{try{const v=JSON.parse(document.getElementById('wta').value.trim());if(!v.bills)throw 0;S=v;save();fillPay();renderBills();render();document.querySelectorAll('section').forEach(x=>x.hidden=x.id!=='plan');document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==='plan'))}catch(x){e.target.textContent="That code didn't work. Try again"}});
+fillPay();renderBills();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
